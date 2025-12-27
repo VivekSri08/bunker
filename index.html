@@ -1,0 +1,1333 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attendance + Bunk Planner</title>
+  <meta name="description" content="Attendance calculator + bunk planner with subject-wise tracking and share image." />
+
+  <style>
+    :root{
+      --bg:#ffffff;
+      --ink:#0b1220;
+      --muted:#5b667a;
+      --border:#e6edf7;
+      --blue-900:#0b3a74;
+      --blue-700:#1d64c2;
+      --blue-100:#eaf2ff;
+      --orange:#f59e0b;
+      --shadow: 0 10px 30px rgba(10, 35, 80, 0.10);
+      --radius: 18px;
+      --radius2: 14px;
+      --max: 1080px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 20% -10%, #eef5ff 0%, rgba(255,255,255,0) 55%),
+                  radial-gradient(900px 500px at 95% 10%, #f4f8ff 0%, rgba(255,255,255,0) 50%),
+                  var(--bg);
+      color: var(--ink);
+      font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    .wrap{ max-width: var(--max); margin:0 auto; padding: 28px 16px 60px; }
+
+    .top{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding: 8px 4px 18px; }
+    .brand{ display:flex; align-items:center; gap:12px; }
+    .logo{
+      width:40px; height:40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue-700), var(--blue-900));
+      box-shadow: 0 10px 20px rgba(29,100,194,0.25);
+      position:relative; overflow:hidden;
+      flex-shrink:0;
+    }
+    .logo:after{
+      content:""; position:absolute; inset:-10px -18px auto auto;
+      width:42px; height:42px; border-radius:999px;
+      background: rgba(245,158,11,0.95); transform: rotate(15deg);
+    }
+    .brand h1{ margin:0; font-size: 16px; letter-spacing:-0.2px; }
+    .brand p{ margin:2px 0 0; color:var(--muted); font-size:12px; }
+
+    .top-actions{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding: 10px 12px;
+      border:1px solid var(--border);
+      background:#fff;
+      border-radius: 999px;
+      box-shadow: 0 8px 18px rgba(10,35,80,0.06);
+      color: var(--muted);
+      font-size: 12px;
+      white-space:nowrap;
+    }
+    .dot{
+      width:8px; height:8px; border-radius:99px;
+      background: var(--orange);
+      box-shadow: 0 0 0 3px rgba(245,158,11,0.18);
+    }
+
+    .grid{ display:grid; grid-template-columns: 1.05fr 0.95fr; gap:16px; align-items:start; }
+    @media (max-width: 940px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background:#fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card-hd{
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(234,242,255,0.65), rgba(255,255,255,0));
+    }
+    .card-hd .title{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .card-hd h2{ margin:0; font-size:14px; letter-spacing:-0.15px; }
+    .card-hd .sub{ margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .badge{
+      font-size:11px; padding:6px 10px;
+      border-radius:999px;
+      background: var(--blue-100);
+      border: 1px solid #d6e6ff;
+      color: var(--blue-900);
+      font-weight: 600;
+      white-space:nowrap;
+    }
+    .badge.warn{
+      background: rgba(245,158,11,0.10);
+      border-color: rgba(245,158,11,0.30);
+      color:#7c4a03;
+    }
+
+    .card-bd{ padding:16px; }
+
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    @media (max-width: 520px){ .row{ grid-template-columns: 1fr; } }
+
+    .field label{ display:block; font-size:12px; color: var(--muted); margin-bottom:6px; }
+    .input{
+      width:100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 12px;
+      font-size: 14px;
+      outline:none;
+      background:#fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input:focus{
+      border-color: rgba(29,100,194,0.55);
+      box-shadow: 0 0 0 4px rgba(29,100,194,0.12);
+    }
+
+    .seg{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .seg button{
+      border:1px solid var(--border);
+      background:#fff;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size:12px;
+      cursor:pointer;
+      color: var(--muted);
+    }
+    .seg button.active{
+      background: linear-gradient(180deg, rgba(29,100,194,0.14), rgba(255,255,255,0));
+      border-color:#cfe0ff;
+      color: var(--blue-900);
+      font-weight: 600;
+    }
+
+    .cta{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .btn{
+      border: 1px solid var(--border);
+      background:#fff;
+      padding: 11px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight: 650;
+      color: var(--blue-900);
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+    }
+    .btn.primary{
+      background: linear-gradient(135deg, var(--blue-700), var(--blue-900));
+      color:#fff;
+      border-color: rgba(255,255,255,0.25);
+    }
+    .btn.primary .spark{
+      width:10px; height:10px; border-radius:3px;
+      background: var(--orange);
+      box-shadow: 0 0 0 3px rgba(245,158,11,0.18);
+    }
+    .btn.ghost{ background: rgba(234,242,255,0.55); border-color:#d6e6ff; }
+    .btn.danger{
+      background: rgba(239,68,68,0.08);
+      border-color: rgba(239,68,68,0.25);
+      color: #7f1d1d;
+    }
+
+    .kpis{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+    @media (max-width: 520px){ .kpis{ grid-template-columns: 1fr; } }
+
+    .kpi{
+      border: 1px solid var(--border);
+      border-radius: var(--radius2);
+      padding: 14px 14px 12px;
+      background: linear-gradient(180deg, rgba(234,242,255,0.55), rgba(255,255,255,0));
+    }
+    .kpi .label{
+      color: var(--muted);
+      font-size: 12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+    .kpi .value{
+      margin-top: 8px;
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -0.4px;
+      color: var(--blue-900);
+    }
+    .kpi .hint{ margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .kpi .chip{
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #d6e6ff;
+      background: rgba(234,242,255,0.65);
+      color: var(--blue-900);
+      font-weight: 750;
+      white-space:nowrap;
+    }
+
+    .divider{ height:1px; background: var(--border); margin:16px 0; }
+
+    .scenarios{ margin-top:14px; }
+    .scenarios h3{
+      margin:0 0 8px;
+      font-size:12px;
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+    .chips{ display:flex; gap:8px; flex-wrap:wrap; }
+    .chipbox{
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--blue-900);
+      background:#fff;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .chipbox small{ color: var(--muted); font-weight: 650; }
+    .chipbox .neg{ color: #b45309; font-weight: 850; }
+    .chipbox .pos{ color: var(--blue-700); font-weight: 850; }
+
+    .alert{
+      margin-top: 12px;
+      border: 1px solid rgba(245,158,11,0.35);
+      background: rgba(245,158,11,0.10);
+      color: #7c4a03;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display:none;
+    }
+
+    /* Subjects */
+    .subjects-grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 10px;
+      align-items:end;
+    }
+    @media (max-width: 940px){ .subjects-grid{ grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px){ .subjects-grid{ grid-template-columns: 1fr; } }
+
+    .subjects-list{
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-top: 14px;
+    }
+    .subj-row{
+      border: 1px solid var(--border);
+      border-radius: var(--radius2);
+      padding: 12px;
+      background: linear-gradient(180deg, rgba(234,242,255,0.30), rgba(255,255,255,0));
+      display:grid;
+      grid-template-columns: 1.2fr 0.7fr 0.7fr 1.6fr auto;
+      gap: 10px;
+      align-items:center;
+    }
+    @media (max-width: 940px){
+      .subj-row{ grid-template-columns: 1fr 1fr; }
+      .subj-metrics{ grid-column: 1 / -1; }
+      .subj-actions{ grid-column: 1 / -1; justify-content:flex-start; }
+    }
+    .subj-row .input{ padding:10px 10px; font-size:13px; }
+
+    .subj-metrics{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+    }
+    .metric-chip{
+      border: 1px solid #d6e6ff;
+      background: rgba(234,242,255,0.65);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+      color: var(--blue-900);
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      white-space:nowrap;
+    }
+    .metric-chip b{ font-weight: 850; }
+    .metric-chip.warn{
+      border-color: rgba(245,158,11,0.30);
+      background: rgba(245,158,11,0.10);
+      color:#7c4a03;
+    }
+    .subj-actions{
+      display:flex;
+      justify-content:flex-end;
+      gap:8px;
+      align-items:center;
+    }
+    .mini{ padding: 8px 10px; border-radius: 10px; font-size: 12px; }
+
+    /* Hidden export stage (for image generation) */
+    .export-stage{
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+      background:#fff;
+    }
+
+    /* Share Card (1080x1920) */
+    .share-card{
+      width:1080px;
+      height:1920px;
+      padding: 70px 70px 60px;
+      background:
+        radial-gradient(1100px 700px at 18% -10%, #eef5ff 0%, rgba(255,255,255,0) 55%),
+        radial-gradient(900px 600px at 95% 10%, #f4f8ff 0%, rgba(255,255,255,0) 50%),
+        #ffffff;
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      position:relative;
+    }
+    .share-hd{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:18px;
+      padding-bottom: 28px;
+      border-bottom: 2px solid #e6edf7;
+    }
+    .share-brand{ display:flex; gap:16px; align-items:center; }
+    .share-title h1{
+      margin:0;
+      font-size: 44px;
+      letter-spacing: -0.6px;
+      color: var(--blue-900);
+    }
+    .share-title p{
+      margin: 8px 0 0;
+      font-size: 22px;
+      color: var(--muted);
+    }
+    .share-badge{
+      font-size: 20px;
+      padding: 12px 18px;
+      border-radius: 999px;
+      background: var(--blue-100);
+      border: 2px solid #d6e6ff;
+      color: var(--blue-900);
+      font-weight: 850;
+      white-space:nowrap;
+    }
+    .share-body{ padding-top: 34px; }
+
+    .share-kpis{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+    .share-kpi{
+      border: 2px solid #e6edf7;
+      border-radius: 22px;
+      padding: 26px 26px 24px;
+      background: linear-gradient(180deg, rgba(234,242,255,0.65), rgba(255,255,255,0));
+    }
+    .share-kpi .label{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:14px;
+      color: var(--muted);
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .share-kpi .value{
+      margin-top: 14px;
+      font-size: 78px;
+      font-weight: 950;
+      color: var(--blue-900);
+      letter-spacing: -1.2px;
+    }
+    .share-kpi .hint{
+      margin-top: 12px;
+      font-size: 20px;
+      color: var(--muted);
+    }
+    .share-chip{
+      font-size: 18px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 2px solid #d6e6ff;
+      background: rgba(234,242,255,0.70);
+      color: var(--blue-900);
+      font-weight: 850;
+      white-space:nowrap;
+    }
+    .share-chip.warn{
+      border-color: rgba(245,158,11,0.35);
+      background: rgba(245,158,11,0.12);
+      color:#7c4a03;
+    }
+
+    .share-subjects{
+      margin-top: 32px;
+      border-top: 2px dashed #d6e6ff;
+      padding-top: 24px;
+    }
+    .share-subjects h2{
+      margin:0 0 14px;
+      font-size: 22px;
+      color: var(--muted);
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+    .share-subject-list{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 18px;
+    }
+    .share-subject-item{
+      border: 2px solid #e6edf7;
+      border-radius: 18px;
+      padding: 16px 18px;
+      background:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .share-subject-item .name{
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--blue-900);
+      overflow:hidden;
+      text-overflow:ellipsis;
+      white-space:nowrap;
+      max-width: 340px;
+    }
+    .share-subject-item .meta{
+      font-size: 20px;
+      color: var(--muted);
+      font-weight: 750;
+      white-space:nowrap;
+    }
+
+    .share-footer{
+      position:absolute;
+      left: 70px;
+      right: 70px;
+      bottom: 48px;
+      border-top: 2px solid #e6edf7;
+      padding-top: 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      color: var(--muted);
+      font-size: 20px;
+    }
+    .share-footer .link{
+      color: var(--blue-900);
+      font-weight: 900;
+      word-break: break-all;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Attendance + Bunk Planner</h1>
+          <p>Track totals + subjects. Share as an image.</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="pill"><span class="dot"></span> Target: <strong id="pillTarget" style="color:var(--blue-900)">75%</strong></div>
+        <div class="pill"><strong id="jsStatus" style="color:var(--blue-900)">JS: OFF</strong></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Inputs -->
+      <section class="card">
+        <div class="card-hd">
+          <div class="title">
+            <h2>Calculator</h2>
+            <span class="badge">Live</span>
+          </div>
+          <div class="sub">Totals auto-adjust upward to cover subject totals (only if needed).</div>
+        </div>
+
+        <div class="card-bd">
+          <div class="field">
+            <label>Target Attendance Threshold (%)</label>
+            <div class="row">
+              <div class="field">
+                <input id="tInput" class="input" type="number" min="1" max="100" step="0.1" value="75" />
+              </div>
+              <div class="field" style="display:flex; gap:10px; align-items:center;">
+                <div style="flex:1; color:var(--muted); font-size:12px;">
+                  Quick presets
+                  <div class="seg" style="margin-top:6px;">
+                    <button class="preset active" data-t="75" type="button">75%</button>
+                    <button class="preset" data-t="80" type="button">80%</button>
+                    <button class="preset" data-t="85" type="button">85%</button>
+                    <button class="preset" data-t="custom" type="button">Custom</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+
+          <div class="row">
+            <div class="field">
+              <label>Classes Held (H)</label>
+              <input id="hInput" class="input" type="number" min="0" step="1" value="40" />
+            </div>
+            <div class="field">
+              <label>Classes Attended (A)</label>
+              <input id="aInput" class="input" type="number" min="0" step="1" value="30" />
+            </div>
+          </div>
+
+          <div class="cta">
+            <button id="btnReset" class="btn ghost" type="button">Reset</button>
+            <button id="btnCalc" class="btn primary" type="button"><span class="spark"></span>Calculate</button>
+          </div>
+
+          <div id="alert" class="alert"></div>
+
+          <div class="divider"></div>
+
+          <div class="cta">
+            <button id="btnShare" class="btn primary" type="button"><span class="spark"></span>Share</button>
+            <button id="btnDownloadCard" class="btn" type="button">Download Share Image</button>
+          </div>
+
+          <div style="margin-top:10px; color:var(--muted); font-size:12px;">
+            Note: Sharing via apps requires HTTPS (or localhost). If sharing isn’t supported on this browser, use “Download Share Image”.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Results -->
+      <aside class="card">
+        <div class="card-hd">
+          <div class="title">
+            <h2>Results</h2>
+            <span class="badge warn" id="statusBadge">—</span>
+          </div>
+          <div class="sub">Computed from totals (which always cover subject sums).</div>
+        </div>
+
+        <div class="card-bd">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">
+                <span>Current Attendance</span>
+                <span id="statusChip" class="chip">—</span>
+              </div>
+              <div id="curPct" class="value">—</div>
+              <div id="curHint" class="hint">A / H = —</div>
+            </div>
+
+            <div class="kpi">
+              <div class="label">
+                <span>Safe Bunks Left</span>
+                <span class="chip" style="border-color: rgba(245,158,11,0.30); background: rgba(245,158,11,0.10);">Key</span>
+              </div>
+              <div id="safeBunks" class="value">—</div>
+              <div class="hint">Max misses without dropping below target</div>
+            </div>
+
+            <div class="kpi" style="grid-column: 1 / -1;">
+              <div class="label">
+                <span>Classes Needed to Reach Target</span>
+                <span id="needChip" class="chip">—</span>
+              </div>
+              <div id="needAttend" class="value">—</div>
+              <div id="needHint" class="hint">—</div>
+            </div>
+          </div>
+
+          <div class="scenarios">
+            <h3>Quick Scenarios</h3>
+            <div id="scenarioChips" class="chips"></div>
+          </div>
+
+        </div>
+      </aside>
+    </div>
+
+    <!-- Subjects -->
+    <section class="card" style="margin-top:16px;">
+      <div class="card-hd">
+        <div class="title">
+          <h2>Subjects</h2>
+          <span class="badge">Session</span>
+        </div>
+        <div class="sub">Per-subject attendance. Saved while this tab is open.</div>
+      </div>
+
+      <div class="card-bd">
+        <div class="subjects-grid">
+          <div class="field">
+            <label>Subject Name</label>
+            <input id="subjName" class="input" type="text" placeholder="e.g., DBMS" />
+          </div>
+          <div class="field">
+            <label>Classes Held (H)</label>
+            <input id="subjH" class="input" type="number" min="0" step="1" placeholder="e.g., 26" />
+          </div>
+          <div class="field">
+            <label>Classes Attended (A)</label>
+            <input id="subjA" class="input" type="number" min="0" step="1" placeholder="e.g., 21" />
+          </div>
+          <div class="field" style="display:flex; gap:10px; align-items:end;">
+            <button id="btnAddSubject" class="btn primary" type="button"><span class="spark"></span>Add</button>
+            <button id="btnClearSubjects" class="btn danger" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div id="subjectsAlert" class="alert" style="margin-top:12px;"></div>
+        <div id="subjectsList" class="subjects-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Export Stage (off-screen) -->
+  <div class="export-stage" aria-hidden="true">
+    <div class="share-card" id="exportCard">
+      <div class="share-hd">
+        <div class="share-brand">
+          <div class="logo" aria-hidden="true" style="width:64px;height:64px;border-radius:18px;"></div>
+          <div class="share-title">
+            <h1>Attendance Result</h1>
+            <p>Attendance + Bunk Planner</p>
+          </div>
+        </div>
+        <div class="share-badge" id="cardTarget">Target: —</div>
+      </div>
+
+      <div class="share-body">
+        <div class="share-kpis">
+          <div class="share-kpi">
+            <div class="label">
+              <span>Current Attendance</span>
+              <span class="share-chip" id="cardStatus">—</span>
+            </div>
+            <div class="value" id="cardCurPct">—</div>
+            <div class="hint" id="cardAH">A / H = —</div>
+          </div>
+
+          <div class="share-kpi">
+            <div class="label">
+              <span>Safe Bunks Left</span>
+              <span class="share-chip warn">Key</span>
+            </div>
+            <div class="value" id="cardSafe">—</div>
+            <div class="hint">Max misses without dropping below target</div>
+          </div>
+
+          <div class="share-kpi" style="grid-column: 1 / -1;">
+            <div class="label">
+              <span>Classes Needed to Reach Target</span>
+              <span class="share-chip" id="cardNeedChip">—</span>
+            </div>
+            <div class="value" id="cardNeed">—</div>
+            <div class="hint" id="cardNeedHint">—</div>
+          </div>
+        </div>
+
+        <div class="share-subjects">
+          <h2>Subjects</h2>
+          <div class="share-subject-list" id="cardSubjects"></div>
+        </div>
+      </div>
+
+      <div class="share-footer">
+        <div>Open / Install:</div>
+        <div class="link" id="cardLink">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOM -> Image -->
+  <script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.min.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // -----------------------------
+      // DOM
+      // -----------------------------
+      const tInput = document.getElementById('tInput');
+      const hInput = document.getElementById('hInput');
+      const aInput = document.getElementById('aInput');
+
+      const btnCalc = document.getElementById('btnCalc');
+      const btnReset = document.getElementById('btnReset');
+      const btnShare = document.getElementById('btnShare');
+      const btnDownloadCard = document.getElementById('btnDownloadCard');
+
+      const alertBox = document.getElementById('alert');
+
+      const curPctEl = document.getElementById('curPct');
+      const curHintEl = document.getElementById('curHint');
+      const safeBunksEl = document.getElementById('safeBunks');
+      const needAttendEl = document.getElementById('needAttend');
+
+      const statusChip = document.getElementById('statusChip');
+      const statusBadge = document.getElementById('statusBadge');
+      const needChip = document.getElementById('needChip');
+      const needHint = document.getElementById('needHint');
+      const scenarioChips = document.getElementById('scenarioChips');
+
+      const pillTarget = document.getElementById('pillTarget');
+      const jsStatus = document.getElementById('jsStatus');
+      const presetBtns = Array.from(document.querySelectorAll('.preset'));
+
+      // Subjects DOM
+      const subjName = document.getElementById('subjName');
+      const subjH = document.getElementById('subjH');
+      const subjA = document.getElementById('subjA');
+      const btnAddSubject = document.getElementById('btnAddSubject');
+      const btnClearSubjects = document.getElementById('btnClearSubjects');
+      const subjectsList = document.getElementById('subjectsList');
+      const subjectsAlert = document.getElementById('subjectsAlert');
+
+      // Export card DOM
+      const exportCard = document.getElementById('exportCard');
+      const cardTarget = document.getElementById('cardTarget');
+      const cardStatus = document.getElementById('cardStatus');
+      const cardCurPct = document.getElementById('cardCurPct');
+      const cardAH = document.getElementById('cardAH');
+      const cardSafe = document.getElementById('cardSafe');
+      const cardNeedChip = document.getElementById('cardNeedChip');
+      const cardNeed = document.getElementById('cardNeed');
+      const cardNeedHint = document.getElementById('cardNeedHint');
+      const cardSubjects = document.getElementById('cardSubjects');
+      const cardLink = document.getElementById('cardLink');
+
+      jsStatus.textContent = 'JS: ON';
+
+      // -----------------------------
+      // Utilities
+      // -----------------------------
+      function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+
+      function toInt(value){
+        const s = String(value).trim();
+        if (s === '') return null;
+        const n = Number(s);
+        if (!Number.isFinite(n)) return null;
+        const i = Math.trunc(n);
+        if (i !== n) return null;
+        return i;
+      }
+
+      function toThresholdPercent(value){
+        const s = String(value).trim();
+        if (s === '') return null;
+        const n = Number(s);
+        if (!Number.isFinite(n)) return null;
+        return clamp(n, 1, 100);
+      }
+
+      function pct(A,H){ if (H <= 0) return 0; return (A/H) * 100; }
+      function fmtPct(n){ return `${n.toFixed(1)}%`; }
+
+      // Safe bunks: max m s.t. A/(H+m) >= T
+      function safeBunksLeft(A, H, Tfrac){
+        if (H <= 0) return 0;
+        if (Tfrac <= 0) return 0;
+        if (Tfrac >= 1) return 0;
+        const m = Math.floor((A / Tfrac) - H);
+        return Math.max(0, m);
+      }
+
+      // Needed classes: min n s.t. (A+n)/(H+n) >= T
+      function classesNeeded(A, H, Tfrac){
+        if (Tfrac <= 0) return 0;
+        if (H <= 0) return 0;
+        if (Tfrac >= 1) return (A === H) ? 0 : null;
+
+        const current = A / H;
+        if (current >= Tfrac) return 0;
+
+        const numerator = (Tfrac * H) - A;
+        const denom = 1 - Tfrac;
+        if (denom <= 0) return null;
+
+        return Math.max(0, Math.ceil(numerator / denom));
+      }
+
+      function showAlert(msg){
+        alertBox.textContent = msg;
+        alertBox.style.display = msg ? 'block' : 'none';
+      }
+      function showSubjectsAlert(msg){
+        subjectsAlert.textContent = msg;
+        subjectsAlert.style.display = msg ? 'block' : 'none';
+      }
+
+      function setActivePreset(val){
+        presetBtns.forEach(b => b.classList.remove('active'));
+        const btn = presetBtns.find(b => b.dataset.t === String(val));
+        if (btn) btn.classList.add('active');
+        else {
+          const c = presetBtns.find(b => b.dataset.t === 'custom');
+          if (c) c.classList.add('active');
+        }
+      }
+      function syncPresetFromInput(){
+        const v = String(tInput.value).trim();
+        if (v === '75' || v === '80' || v === '85') setActivePreset(v);
+        else setActivePreset('custom');
+      }
+
+      function renderScenarios(A, H){
+        const miss = [1,2,3].map(k => ({
+          label: `Miss next ${k}`,
+          value: fmtPct(pct(A, H + k)),
+          kind: 'neg'
+        }));
+        const attend = [1,2,3].map(k => ({
+          label: `Attend next ${k}`,
+          value: fmtPct(pct(A + k, H + k)),
+          kind: 'pos'
+        }));
+        scenarioChips.innerHTML = '';
+        [...miss, ...attend].forEach(s => {
+          const span = document.createElement('span');
+          span.className = 'chipbox';
+          span.innerHTML = `<small>${s.label}</small> <span class="${s.kind}">${s.value}</span>`;
+          scenarioChips.appendChild(span);
+        });
+      }
+
+      function validateTotals(){
+        const T = toThresholdPercent(tInput.value);
+        const H = toInt(hInput.value);
+        const A = toInt(aInput.value);
+
+        if (T === null) return { ok:false, msg:'Target threshold must be a number between 1 and 100.' };
+        if (H === null || H < 0) return { ok:false, msg:'Classes Held (H) must be a non-negative integer.' };
+        if (A === null || A < 0) return { ok:false, msg:'Classes Attended (A) must be a non-negative integer.' };
+        if (A > H) return { ok:false, msg:'Classes Attended (A) cannot be greater than Classes Held (H).' };
+
+        return { ok:true, T, H, A };
+      }
+
+      function statusLabel(A, H, T){
+        if (H <= 0) return 'Start';
+        return (pct(A,H) >= T) ? 'On track' : 'Below target';
+      }
+
+      // -----------------------------
+      // Subjects state (session-only)
+      // -----------------------------
+      const SUBJECTS_KEY = 'abp_subjects_session_v2';
+      let subjects = [];
+
+      function genId(){
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+      }
+
+      function loadSubjects(){
+        try{
+          const raw = sessionStorage.getItem(SUBJECTS_KEY);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return [];
+          return arr.filter(x =>
+            x && typeof x === 'object' &&
+            typeof x.id === 'string' &&
+            typeof x.name === 'string' &&
+            Number.isFinite(x.H) && Number.isFinite(x.A)
+          );
+        } catch { return []; }
+      }
+
+      function saveSubjects(){
+        sessionStorage.setItem(SUBJECTS_KEY, JSON.stringify(subjects));
+      }
+
+      function normalizeSubjectInput(name, H, A){
+        const n = String(name || '').trim();
+        if (!n) return { ok:false, msg:'Subject name is required.' };
+        if (H === null || H < 0) return { ok:false, msg:'Subject Classes Held (H) must be a non-negative integer.' };
+        if (A === null || A < 0) return { ok:false, msg:'Subject Classes Attended (A) must be a non-negative integer.' };
+        if (A > H) return { ok:false, msg:'For a subject, Attended (A) cannot exceed Held (H).' };
+        return { ok:true, name:n, H, A };
+      }
+
+      function getSubjectTotals(){
+        let sumH = 0, sumA = 0;
+        for (const s of subjects){
+          sumH += Number.isFinite(s.H) ? s.H : 0;
+          sumA += Number.isFinite(s.A) ? s.A : 0;
+        }
+        sumA = Math.min(sumA, sumH);
+        return { sumH, sumA };
+      }
+
+      // Enforce: totals must be >= subject totals, but never reduce totals.
+      function syncMainTotalsToSubjects(){
+        const { sumH, sumA } = getSubjectTotals();
+        const mainH = toInt(hInput.value);
+        const mainA = toInt(aInput.value);
+
+        const nextH = (mainH === null || mainH < sumH) ? sumH : mainH;
+
+        let nextA = (mainA === null || mainA < sumA) ? sumA : mainA;
+        nextA = Math.min(nextA, nextH);
+
+        if (String(hInput.value) !== String(nextH)) hInput.value = String(nextH);
+        if (String(aInput.value) !== String(nextA)) aInput.value = String(nextA);
+      }
+
+      function renderSubjects(T){
+        const Tfrac = T / 100;
+        subjectsList.innerHTML = '';
+
+        if (!subjects.length){
+          const empty = document.createElement('div');
+          empty.style.color = 'var(--muted)';
+          empty.style.fontSize = '12px';
+          empty.textContent = 'No subjects added yet.';
+          subjectsList.appendChild(empty);
+          return;
+        }
+
+        subjects.forEach((s) => {
+          const row = document.createElement('div');
+          row.className = 'subj-row';
+
+          const nameInput = document.createElement('input');
+          nameInput.className = 'input';
+          nameInput.type = 'text';
+          nameInput.value = s.name;
+
+          const h2 = document.createElement('input');
+          h2.className = 'input';
+          h2.type = 'number';
+          h2.min = '0';
+          h2.step = '1';
+          h2.value = String(s.H);
+
+          const a2 = document.createElement('input');
+          a2.className = 'input';
+          a2.type = 'number';
+          a2.min = '0';
+          a2.step = '1';
+          a2.value = String(s.A);
+
+          const metrics = document.createElement('div');
+          metrics.className = 'subj-metrics';
+
+          const st = statusLabel(s.A, s.H, T);
+          const p = pct(s.A, s.H);
+          const m = safeBunksLeft(s.A, s.H, Tfrac);
+          const n = classesNeeded(s.A, s.H, Tfrac);
+
+          const chip1 = document.createElement('span');
+          chip1.className = `metric-chip ${st === 'Below target' ? 'warn' : ''}`;
+          chip1.innerHTML = `Status: <b>${st}</b>`;
+
+          const chip2 = document.createElement('span');
+          chip2.className = 'metric-chip';
+          chip2.innerHTML = `Attendance: <b>${fmtPct(p)}</b> <span style="color:var(--muted)">(A/H ${s.A}/${s.H})</span>`;
+
+          const chip3 = document.createElement('span');
+          chip3.className = 'metric-chip';
+          chip3.innerHTML = `Safe bunks: <b>${m}</b>`;
+
+          const chip4 = document.createElement('span');
+          chip4.className = 'metric-chip';
+          chip4.innerHTML = `Needed: <b>${n === null ? '—' : n}</b>`;
+
+          metrics.appendChild(chip1);
+          metrics.appendChild(chip2);
+          metrics.appendChild(chip3);
+          metrics.appendChild(chip4);
+
+          const actions = document.createElement('div');
+          actions.className = 'subj-actions';
+
+          const btnDel = document.createElement('button');
+          btnDel.className = 'btn danger mini';
+          btnDel.type = 'button';
+          btnDel.textContent = 'Remove';
+
+          function commitUpdate(){
+            const newName = nameInput.value;
+            const newH = toInt(h2.value);
+            const newA = toInt(a2.value);
+            const v = normalizeSubjectInput(newName, newH, newA);
+            if (!v.ok){ showSubjectsAlert(v.msg); return; }
+            showSubjectsAlert('');
+
+            s.name = v.name;
+            s.H = v.H;
+            s.A = v.A;
+            saveSubjects();
+
+            calculateAndRender(); // IMPORTANT: rolls up into totals
+          }
+
+          nameInput.addEventListener('change', commitUpdate);
+          h2.addEventListener('change', commitUpdate);
+          a2.addEventListener('change', commitUpdate);
+
+          btnDel.addEventListener('click', () => {
+            subjects = subjects.filter(x => x.id !== s.id);
+            saveSubjects();
+            showSubjectsAlert('');
+            calculateAndRender(); // IMPORTANT: rolls up into totals
+          });
+
+          actions.appendChild(btnDel);
+
+          row.appendChild(nameInput);
+          row.appendChild(h2);
+          row.appendChild(a2);
+          row.appendChild(metrics);
+          row.appendChild(actions);
+          subjectsList.appendChild(row);
+        });
+      }
+
+      // -----------------------------
+      // Share card rendering + share
+      // -----------------------------
+      function getAppLink(){
+        // Use your deployed URL. This will be the link printed on the shared image.
+        // If you're hosting at a domain, it will show that domain.
+        return window.location.origin + window.location.pathname.replace(/\/[^\/]*$/, '/') ;
+      }
+
+      function renderShareCard(T, H, A){
+        const Tfrac = T / 100;
+        const currentPct = pct(A, H);
+        const st = statusLabel(A, H, T);
+
+        cardTarget.textContent = `Target: ${T.toFixed(0)}%`;
+        cardStatus.textContent = st;
+        cardStatus.className = `share-chip ${st === 'Below target' ? 'warn' : ''}`;
+
+        cardCurPct.textContent = fmtPct(currentPct);
+        cardAH.textContent = `A / H = ${A} / ${H}`;
+
+        const m = safeBunksLeft(A, H, Tfrac);
+        cardSafe.textContent = String(m);
+
+        const n = classesNeeded(A, H, Tfrac);
+        if (n === null){
+          cardNeed.textContent = '—';
+          cardNeedChip.textContent = 'Not possible';
+          cardNeedHint.textContent = (T >= 100)
+            ? 'You cannot reach 100% if any classes were missed.'
+            : 'This target cannot be reached from the current state.';
+        } else {
+          cardNeed.textContent = String(n);
+          cardNeedChip.textContent = String(n);
+          cardNeedHint.textContent = `Attend next ${n} class(es) consecutively to reach ${T.toFixed(0)}%.`;
+        }
+
+        // Subjects list in card: show all, in 2 columns
+        const Tnum = T;
+        cardSubjects.innerHTML = '';
+        const list = subjects.slice(); // keep order
+        if (!list.length){
+          const empty = document.createElement('div');
+          empty.className = 'share-subject-item';
+          empty.style.gridColumn = '1 / -1';
+          empty.innerHTML = `<div class="name">No subjects</div><div class="meta">—</div>`;
+          cardSubjects.appendChild(empty);
+        } else {
+          for (const s of list){
+            const item = document.createElement('div');
+            item.className = 'share-subject-item';
+            const p = fmtPct(pct(s.A, s.H));
+            item.innerHTML = `<div class="name">${escapeHtml(s.name)}</div><div class="meta">${p} (A/H ${s.A}/${s.H})</div>`;
+            cardSubjects.appendChild(item);
+          }
+        }
+
+        const link = getAppLink();
+        cardLink.textContent = link;
+      }
+
+      function escapeHtml(str){
+        return String(str)
+          .replaceAll('&','&amp;')
+          .replaceAll('<','&lt;')
+          .replaceAll('>','&gt;')
+          .replaceAll('"','&quot;')
+          .replaceAll("'","&#039;");
+      }
+
+      async function makeShareImageBlob(){
+        const v = validateTotals();
+        if (!v.ok){
+          showAlert(v.msg);
+          throw new Error('Invalid totals');
+        }
+        const { T, H, A } = v;
+
+        // Ensure totals reflect subjects first
+        syncMainTotalsToSubjects();
+        const v2 = validateTotals();
+        if (!v2.ok){
+          showAlert(v2.msg);
+          throw new Error('Invalid totals after sync');
+        }
+
+        renderShareCard(v2.T, v2.H, v2.A);
+
+        // Higher pixel ratio for crisp WhatsApp Status
+        const pixelRatio = 2.5;
+
+        const dataUrl = await htmlToImage.toPng(exportCard, {
+          cacheBust: true,
+          pixelRatio,
+          backgroundColor: '#ffffff'
+        });
+
+        const res = await fetch(dataUrl);
+        return await res.blob();
+      }
+
+      function downloadBlob(blob, filename){
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      async function shareImageViaApps(){
+        showAlert('Preparing share image…');
+
+        try{
+          const blob = await makeShareImageBlob();
+          const file = new File([blob], 'attendance-share.png', { type: 'image/png' });
+
+          const link = getAppLink();
+          const shareData = {
+            title: 'Attendance Result',
+            text: `Attendance result. Open: ${link}`,
+            files: [file]
+          };
+
+          // Prefer native share sheet
+          if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share){
+            await navigator.share(shareData);
+            showAlert('');
+            return;
+          }
+
+          // Fallback: download
+          downloadBlob(blob, 'attendance-share.png');
+          showAlert('Sharing not supported here. Image downloaded instead.');
+          setTimeout(() => showAlert(''), 2200);
+        } catch(e){
+          showAlert('Could not generate/share image. If opened via file://, run a local server or host it over HTTPS.');
+        }
+      }
+
+      // -----------------------------
+      // Main calculate & render
+      // -----------------------------
+      function calculateAndRender(){
+        syncPresetFromInput();
+
+        // Always keep subjects visible using a valid target guess
+        const Tguess = toThresholdPercent(tInput.value) ?? 75;
+        pillTarget.textContent = `${Tguess.toFixed(0)}%`;
+
+        // Roll-up subjects into totals (only if totals are smaller)
+        syncMainTotalsToSubjects();
+
+        renderSubjects(Tguess);
+
+        const v = validateTotals();
+        if (!v.ok){
+          showAlert(v.msg);
+          return;
+        }
+        showAlert('');
+
+        const { T, H, A } = v;
+        const Tfrac = T / 100;
+
+        pillTarget.textContent = `${T.toFixed(0)}%`;
+
+        const currentPct = pct(A, H);
+        curPctEl.textContent = fmtPct(currentPct);
+        curHintEl.textContent = `A / H = ${A} / ${H}`;
+
+        const st = statusLabel(A, H, T);
+        statusChip.textContent = st;
+        statusBadge.textContent = (H === 0) ? '—' : st;
+
+        const m = safeBunksLeft(A, H, Tfrac);
+        safeBunksEl.textContent = String(m);
+
+        const n = classesNeeded(A, H, Tfrac);
+        if (n === null){
+          needAttendEl.textContent = '—';
+          needChip.textContent = 'Not possible';
+          needHint.textContent = (T >= 100)
+            ? 'You cannot reach 100% if any classes were missed.'
+            : 'This target cannot be reached from the current state.';
+        } else {
+          needAttendEl.textContent = String(n);
+          needChip.textContent = String(n);
+          needHint.textContent = `Attend next ${n} class(es) consecutively to reach ${T.toFixed(0)}%.`;
+        }
+
+        renderScenarios(A, H);
+
+        // Keep export card updated too
+        renderShareCard(T, H, A);
+      }
+
+      // -----------------------------
+      // Wire events
+      // -----------------------------
+      presetBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const v = btn.dataset.t;
+          if (v === 'custom'){
+            setActivePreset('custom');
+            tInput.focus();
+            tInput.select();
+            return;
+          }
+          tInput.value = v;
+          setActivePreset(v);
+          calculateAndRender();
+        });
+      });
+
+      btnCalc.addEventListener('click', calculateAndRender);
+
+      btnReset.addEventListener('click', () => {
+        tInput.value = '75';
+        hInput.value = '40';
+        aInput.value = '30';
+        setActivePreset('75');
+        showAlert('');
+        calculateAndRender();
+      });
+
+      [tInput, hInput, aInput].forEach(el => {
+        el.addEventListener('input', calculateAndRender);
+        el.addEventListener('change', calculateAndRender);
+      });
+
+      // Subjects add/clear
+      btnAddSubject.addEventListener('click', () => {
+        const name = subjName.value;
+        const H = toInt(subjH.value);
+        const A = toInt(subjA.value);
+
+        const v = normalizeSubjectInput(name, H, A);
+        if (!v.ok){ showSubjectsAlert(v.msg); return; }
+        showSubjectsAlert('');
+
+        subjects.push({ id: genId(), name: v.name, H: v.H, A: v.A });
+        saveSubjects();
+
+        subjName.value = '';
+        subjH.value = '';
+        subjA.value = '';
+        subjName.focus();
+
+        calculateAndRender();
+      });
+
+      btnClearSubjects.addEventListener('click', () => {
+        subjects = [];
+        saveSubjects();
+        showSubjectsAlert('');
+        calculateAndRender();
+      });
+
+      // Share / Download
+      btnShare.addEventListener('click', shareImageViaApps);
+
+      btnDownloadCard.addEventListener('click', async () => {
+        showAlert('Preparing image…');
+        try{
+          const blob = await makeShareImageBlob();
+          downloadBlob(blob, 'attendance-share.png');
+          showAlert('');
+        } catch {
+          showAlert('Could not generate image. If opened via file://, run a local server or host it over HTTPS.');
+        }
+      });
+
+      // -----------------------------
+      // Init
+      // -----------------------------
+      subjects = loadSubjects();
+      calculateAndRender();
+    });
+  </script>
+</body>
+</html>
